@@ -28,6 +28,20 @@ corner_radius_top_right = 4
 corner_radius_bottom_right = 4
 corner_radius_bottom_left = 4
 
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_ap_bg"]
+bg_color = Color(0.07, 0.12, 0.2, 1)
+corner_radius_top_left = 4
+corner_radius_top_right = 4
+corner_radius_bottom_right = 4
+corner_radius_bottom_left = 4
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_ap_fill"]
+bg_color = Color(0.2, 0.58, 0.95, 1)
+corner_radius_top_left = 4
+corner_radius_top_right = 4
+corner_radius_bottom_right = 4
+corner_radius_bottom_left = 4
+
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_exp_bg"]
 bg_color = Color(0.13, 0.11, 0.09, 1)
 corner_radius_top_left = 3
@@ -167,7 +181,7 @@ layout_mode = 2
 theme_override_constants/separation = 9
 
 [node name="HealthBar" type="ProgressBar" parent="Control/PlayerStatus/VBoxContainer/HealthRow" unique_id=615907364]
-custom_minimum_size = Vector2(165, 16)
+custom_minimum_size = Vector2(115, 16)
 layout_mode = 2
 size_flags_horizontal = 3
 theme_override_styles/background = SubResource("StyleBoxFlat_bar_bg")
@@ -179,6 +193,21 @@ show_percentage = false
 layout_mode = 2
 theme_override_colors/font_color = Color(0.94, 0.88, 0.81, 1)
 text = "75 / 100"
+
+[node name="ActionPointBar" type="ProgressBar" parent="Control/PlayerStatus/VBoxContainer/HealthRow"]
+custom_minimum_size = Vector2(36, 16)
+layout_mode = 2
+theme_override_styles/background = SubResource("StyleBoxFlat_ap_bg")
+theme_override_styles/fill = SubResource("StyleBoxFlat_ap_fill")
+max_value = 4.0
+value = 4.0
+show_percentage = false
+
+[node name="ActionPointLabel" type="Label" parent="Control/PlayerStatus/VBoxContainer/HealthRow"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.55, 0.75, 0.98, 1)
+theme_override_font_sizes/font_size = 11
+text = "4 / 4"
 
 [node name="ExperienceRow" type="HBoxContainer" parent="Control/PlayerStatus/VBoxContainer" unique_id=438671107]
 layout_mode = 2

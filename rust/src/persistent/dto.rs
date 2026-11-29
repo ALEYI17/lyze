@@ -48,6 +48,7 @@ pub struct PlayerState {
     pub level: u32,
     pub current_experience: u32,
     pub name: String,
+    pub max_ap: u32,
 }
 
 #[derive(Serialize, Deserialize, Debug)]

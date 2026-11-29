@@ -89,6 +89,7 @@ fn on_enter_combat(
     mut app_state: ResMut<NextState<GameState>>,
     mut combat_convictions: ResMut<CombatConvictionsBackup>,
     convictions: Query<&Convictions>,
+    mut commands: Commands,
 ) {
     if combat_resource.activate {
         return;
@@ -122,6 +123,7 @@ fn on_enter_combat(
 
     combat_convictions.player = convictions.get(player).ok().cloned();
 
+    commands.trigger(TurnStarted { entity: player });
     app_state.set(GameState::InCombat);
 }
 
@@ -287,6 +289,8 @@ fn on_end_combat(
     {
         *current = original;
     }
+
+    commands.trigger(TurnStarted { entity: player });
     combat_resource.enemy.clear();
     combat_resource.player = None;
     combat_resource.activate = false;

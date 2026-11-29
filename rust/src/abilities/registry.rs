@@ -33,6 +33,7 @@ impl Default for AbilityRegistry {
                 name: "Strike",
                 learned: true,
                 point_cost: 0,
+                action_points: 1,
                 effect: AbilityEffect::Damage {
                     base: 10.0,
                     scalings: AbilityScaling {
@@ -49,6 +50,7 @@ impl Default for AbilityRegistry {
                 name: "Kick",
                 learned: true,
                 point_cost: 0,
+                action_points: 1,
                 effect: AbilityEffect::Damage {
                     base: 12.0,
                     scalings: AbilityScaling {
@@ -65,6 +67,7 @@ impl Default for AbilityRegistry {
                 name: "Slash",
                 learned: true,
                 point_cost: 0,
+                action_points: 3,
                 effect: AbilityEffect::Damage {
                     base: 15.0,
                     scalings: AbilityScaling {
@@ -81,6 +84,7 @@ impl Default for AbilityRegistry {
                 name: "Vigor",
                 learned: false,
                 point_cost: 2,
+                action_points: 1,
                 effect: AbilityEffect::Heal {
                     base: 8.0,
                     scalings: AbilityScaling {
@@ -97,6 +101,7 @@ impl Default for AbilityRegistry {
                 name: "Heal",
                 learned: true,
                 point_cost: 0,
+                action_points: 1,
                 effect: AbilityEffect::Heal {
                     base: 8.0,
                     scalings: AbilityScaling {
@@ -113,6 +118,7 @@ impl Default for AbilityRegistry {
                 name: "Weaken",
                 learned: true,
                 point_cost: 0,
+                action_points: 1,
                 effect: AbilityEffect::StatModifier {
                     conviction: ConvictionType::Sekhem,
                     stat: ConvictionStats {
@@ -127,6 +133,7 @@ impl Default for AbilityRegistry {
                 name: "Fortify",
                 learned: true,
                 point_cost: 0,
+                action_points: 1,
                 effect: AbilityEffect::StatModifier {
                     conviction: ConvictionType::Aeternum,
                     stat: ConvictionStats {

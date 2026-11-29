@@ -9,9 +9,9 @@ use crate::abilities::definition::{AbilityId, format_ability_scaling};
 use crate::abilities::registry::AbilityRegistry;
 use crate::characters::components::convictions::Convictions;
 use crate::characters::components::identity::Name;
-use crate::characters::components::state::Alive;
-use crate::characters::components::stats::{Damage, Health, MaxHealth};
+use crate::characters::components::stats::{ActionPoint, Damage, Health, MaxHealth};
 use crate::characters::inventories::abilities::AbilityInventory;
+use crate::characters::player_3d::Player3DNode;
 use crate::combat::attack::FinishAttackEvent;
 use crate::combat::reaction::{ReactionWindow, StartReactionEvent};
 use crate::events::abilities::{AbilityEvent, AbilitySource};
@@ -233,6 +233,7 @@ pub struct CombatHudAssets {
     pub attack_button_c: Option<GodotNodeHandle>,
     pub attack_button_d: Option<GodotNodeHandle>,
     pub attack_button_e: Option<GodotNodeHandle>,
+    pub end_turn: Option<GodotNodeHandle>,
     pub initialized: bool,
     pub signal_connected: bool,
     pub menu_entered: bool,
@@ -257,11 +258,15 @@ pub struct CombatHUdUi {
 
     #[node("/root/main_isometric/CombatHud/Control/attack_5")]
     pub attack_button_e: GodotNodeHandle,
+
+    #[node("/root/main_isometric/CombatHud/Control/end_turn")]
+    pub end_turn: GodotNodeHandle,
 }
 
 #[derive(Resource, Default)]
 pub struct AbilityButtonMap {
     pub abilities: HashMap<GodotNodeHandle, AbilityId>,
+    pub end_turn: Option<GodotNodeHandle>,
 }
 
 #[derive(Event, Debug, Clone)]
@@ -277,6 +282,9 @@ struct AbilityHover {
 #[derive(Event, Debug, Clone)]
 struct AbilityUnHover;
 
+#[derive(Event, Debug, Clone)]
+struct EndTurn;
+
 fn reset_combat_assets(mut combat_assets: ResMut<CombatHudAssets>) {
     combat_assets.combat_hud = None;
     combat_assets.attack_button = None;
@@ -284,6 +292,7 @@ fn reset_combat_assets(mut combat_assets: ResMut<CombatHudAssets>) {
     combat_assets.attack_button_c = None;
     combat_assets.attack_button_d = None;
     combat_assets.attack_button_e = None;
+    combat_assets.end_turn = None;
     combat_assets.initialized = false;
     combat_assets.signal_connected = false;
     combat_assets.menu_entered = false;
@@ -301,6 +310,7 @@ fn initialized_combat_hud(
             combat_assets.attack_button_c = Some(menu_ui.attack_button_c);
             combat_assets.attack_button_d = Some(menu_ui.attack_button_d);
             combat_assets.attack_button_e = Some(menu_ui.attack_button_e);
+            combat_assets.end_turn = Some(menu_ui.end_turn);
             combat_assets.initialized = true;
         }
     } else {
@@ -315,6 +325,7 @@ fn connect_button(
     signals_attack: GodotSignals<AttackEvent>,
     signals_hover: GodotSignals<AbilityHover>,
     signals_unhover: GodotSignals<AbilityUnHover>,
+    signal_end_turn: GodotSignals<EndTurn>,
     ability_inventory: Res<AbilityInventory>,
     ability_registry: Res<AbilityRegistry>,
     mut godot: GodotAccess,
@@ -389,6 +400,25 @@ fn connect_button(
         );
     }
 
+    let Some(end_button_handle) = combat_assets.end_turn else {
+        return;
+    };
+
+    if ability_button_map.end_turn != Some(end_button_handle) {
+        let Some(end_button) = get_attack_button(&end_button_handle, &mut godot) else {
+            return;
+        };
+
+        signal_end_turn.connect(
+            end_button.into(),
+            BaseButtonSignals::PRESSED,
+            None,
+            |_args, _node_handle, _ent| Some(EndTurn),
+        );
+
+        ability_button_map.end_turn = Some(end_button_handle);
+    }
+
     combat_assets.signal_connected = true;
 
     // if combat_assets.attack_button.is_some() && !combat_assets.signal_connected {
@@ -409,7 +439,6 @@ fn on_attack_button(
     trigger: On<AttackEvent>,
     combat_resource: Res<CombatResource>,
     mut commands: Commands,
-    _alive_query: Query<&Alive>,
     target: Res<CombatTarget>,
     button_map: Res<AbilityButtonMap>,
 ) {
@@ -439,8 +468,6 @@ fn on_attack_button(
         source: player,
         target: enemy,
     });
-
-    commands.trigger(NextTurn);
 }
 
 fn on_hover_enter(
@@ -482,7 +509,7 @@ fn on_hover_enter(
 
     name_label.set_text(ability.name);
 
-    let scaling_text = format_ability_scaling(&ability.effect);
+    let scaling_text = format_ability_scaling(&ability.effect, &ability.action_points);
 
     scaling_label.set_text(&scaling_text);
 }
@@ -507,6 +534,10 @@ fn on_hover_exit(
     ability_tooltip.set_visible(false);
 }
 
+fn on_end_turn_event(_trigger: On<EndTurn>, mut commands: Commands) {
+    commands.trigger(NextTurn);
+}
+
 fn enter_combat_hud(
     mut combat_resource: ResMut<CombatHudAssets>,
     mut godot: GodotAccess,
@@ -529,6 +560,7 @@ fn toogle_combat_hud_visibility(
     mut godot: GodotAccess,
     query_hud: Query<&GodotNodeHandle, With<CombatHudNode>>,
     combat: Res<CombatResource>,
+    turn_transition: Res<TurnTransition>,
 ) {
     let Some(current_entity) = combat.current_entity() else {
         return;
@@ -550,11 +582,16 @@ fn toogle_combat_hud_visibility(
         return;
     };
 
-    if player != current_entity {
+    let transition_active = turn_transition
+        .timer
+        .as_ref()
+        .is_some_and(|timer| !timer.is_finished());
+
+    if transition_active {
         control.set_visible(false);
-    } else {
-        control.set_visible(true);
+        return;
     }
+    control.set_visible(player == current_entity);
 }
 
 fn update_target_information(
@@ -644,6 +681,34 @@ fn update_target_information(
     health_bar.set_value(healt.0.into());
 
     name_label.set_text(&name.0);
+}
+
+fn check_avaible_actions_points(
+    query: Query<&ActionPoint, With<Player3DNode>>,
+    combat_resource: Res<CombatResource>,
+    ability_map: Res<AbilityButtonMap>,
+    ability_registry: Res<AbilityRegistry>,
+    mut godot: GodotAccess,
+) {
+    let Some(player) = combat_resource.player else {
+        return;
+    };
+
+    let Ok(action_points) = query.get(player) else {
+        return;
+    };
+
+    ability_map.abilities.iter().for_each(|(handle, id)| {
+        let Some(definition) = ability_registry.get(*id) else {
+            return;
+        };
+
+        let Some(mut button) = get_attack_button(handle, &mut godot) else {
+            return;
+        };
+
+        button.set_disabled(action_points.0 < definition.action_points);
+    });
 }
 
 fn toogle_turn_label(
@@ -807,6 +872,7 @@ impl Plugin for CombatHudPlugin {
                     toogle_turn_label,
                     update_reaction_timer,
                     update_target_information,
+                    check_avaible_actions_points,
                 )
                     .run_if(in_state(GameState::InCombat)),
             )
@@ -814,6 +880,7 @@ impl Plugin for CombatHudPlugin {
             .add_observer(on_start_reaction)
             .add_observer(on_finish_attack_event)
             .add_observer(on_hover_enter)
-            .add_observer(on_hover_exit);
+            .add_observer(on_hover_exit)
+            .add_observer(on_end_turn_event);
     }
 }

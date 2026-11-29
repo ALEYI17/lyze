@@ -11,7 +11,7 @@ use crate::{
             convictions::Convictions,
             identity::Name,
             progression::{Experience, Level},
-            stats::{Health, MaxHealth},
+            stats::{Health, MaxActionPoint, MaxHealth},
         },
         inventories::{
             abilities::AbilityInventory, convictions::ConvictionPoints, items::ItemInventory,
@@ -50,6 +50,7 @@ fn save_current_game(
             &Convictions,
             &Name,
             &GodotNodeHandle,
+            &MaxActionPoint,
         ),
         With<Player3DNode>,
     >,
@@ -63,7 +64,7 @@ fn save_current_game(
     save_point: &SavePoint,
     godot: &mut GodotAccess,
 ) {
-    let Ok((health, max_health, level, current_experience, convictions, name, handle)) =
+    let Ok((health, max_health, level, current_experience, convictions, name, handle, max_ap)) =
         query_player_state.single()
     else {
         godot_print!("Save query failed: expected one player");
@@ -96,6 +97,7 @@ fn save_current_game(
             level: level.0,
             current_experience: current_experience.0,
             name: name.0.clone(),
+            max_ap: max_ap.0,
         },
         player_convictions: PlayerConvictions {
             convictions: convictions.clone(),
@@ -148,6 +150,7 @@ fn save_data(
             &Convictions,
             &Name,
             &GodotNodeHandle,
+            &MaxActionPoint,
         ),
         With<Player3DNode>,
     >,
@@ -188,6 +191,7 @@ fn on_save_chest_event(
             &Convictions,
             &Name,
             &GodotNodeHandle,
+            &MaxActionPoint,
         ),
         With<Player3DNode>,
     >,
@@ -229,6 +233,7 @@ fn on_save_request_event(
             &Convictions,
             &Name,
             &GodotNodeHandle,
+            &MaxActionPoint,
         ),
         With<Player3DNode>,
     >,

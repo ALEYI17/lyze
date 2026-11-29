@@ -54,6 +54,7 @@ pub struct AbilityDefinition {
     pub effect: AbilityEffect,
     pub learned: bool,
     pub point_cost: u32,
+    pub action_points: u32,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord, Serialize, Deserialize)]
@@ -100,7 +101,7 @@ fn format_conviction_scaling(scaling: &ConvictionScaling) -> String {
     format!("{conviction} × {:.1}", scaling.rate)
 }
 
-pub fn format_ability_scaling(effect: &AbilityEffect) -> String {
+pub fn format_ability_scaling(effect: &AbilityEffect, ability_points: &u32) -> String {
     let (base, scalings, effect_type) = match effect {
         AbilityEffect::Damage { base, scalings } => (base, scalings, "Damage"),
         AbilityEffect::Heal { base, scalings } => (base, scalings, "Healing"),
@@ -130,7 +131,10 @@ pub fn format_ability_scaling(effect: &AbilityEffect) -> String {
                 changes.push(format!("DEF {sign}{:.1}", stat.defense));
             }
 
-            return format!("{effect_type} ({conviction:?}): {}", changes.join(" · "));
+            return format!(
+                "{effect_type} ({conviction:?}): {} · AP: {ability_points}",
+                changes.join(" · ")
+            );
         }
     };
 
@@ -149,7 +153,7 @@ pub fn format_ability_scaling(effect: &AbilityEffect) -> String {
         format!("{primary} · {secondary}")
     };
 
-    format!("{effect_type}: {base:.1} · {scaling_text}")
+    format!("{effect_type}: {base:.1} · {scaling_text} · AP: {ability_points}")
 }
 
 fn calculate_scaling_bonus(convictions: &Convictions, scaling: &AbilityScaling) -> f32 {

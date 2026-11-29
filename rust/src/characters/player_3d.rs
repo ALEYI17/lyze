@@ -9,12 +9,15 @@ use crate::{
             identity::{Name, from_godot_string},
             progression::{Experience, Level},
             state::Alive,
-            stats::{Damage, Gravity, Health, JumpVelocity, MaxHealth, Speed},
+            stats::{
+                ActionPoint, Damage, Gravity, Health, JumpVelocity, MaxActionPoint, MaxHealth,
+                Speed,
+            },
         },
         helpers::sprite::{get_sprite, set_shader_false, set_shader_true},
     },
     events::{
-        combat::{CombatResource, CombatTarget},
+        combat::{CombatResource, CombatTarget, TurnStarted},
         damage::Die,
     },
     godot_utils::nodes::get_custom_character_body_3d,
@@ -36,6 +39,8 @@ use godot::classes::class_macros::private::virtuals::ZipReader::Vector2;
     require(alive: Alive, as = bool, default = true),
     require(level: Level , as = u32, default = 1),
     require(experience: Experience , as = u32, default = 0),
+    require(action_points: ActionPoint , as = u32, default = 4),
+    require(max_action_points: MaxActionPoint , as = u32, default = 4),
     require(convictions: Convictions {
         aeternum(
             as = Vector2,
@@ -139,6 +144,17 @@ fn on_die_player(
     body.set_visible(false);
 }
 
+fn on_turn_started_player(
+    trigger: On<TurnStarted>,
+    mut player_query: Query<(&mut ActionPoint, &MaxActionPoint), With<Player3DNode>>,
+) {
+    let Ok((mut action_points, max_action_points)) = player_query.get_mut(trigger.entity) else {
+        return;
+    };
+
+    action_points.0 = max_action_points.0;
+}
+
 fn is_target(
     target: Res<CombatTarget>,
     query: Query<(Entity, &GodotNodeHandle), With<Player3DNode>>,
@@ -189,6 +205,7 @@ impl Plugin for Player3DPlugin {
             move_player_3d_node.run_if(in_state(GameState::Ingame3D)),
         )
         .add_systems(Update, is_target.run_if(in_state(GameState::InCombat)))
-        .add_observer(on_die_player);
+        .add_observer(on_die_player)
+        .add_observer(on_turn_started_player);
     }
 }

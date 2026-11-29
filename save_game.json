@@ -5,7 +5,8 @@
     "max_health": 50.0,
     "level": 2,
     "current_experience": 80,
-    "name": "ALEYI"
+    "name": "ALEYI",
+    "max_ap": 4
   },
   "player_convictions": {
     "convictions": {

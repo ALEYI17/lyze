@@ -6,7 +6,11 @@ use crate::{
         definition::{AbilityEffect, AbilityId, calculate_effect_value},
         registry::AbilityRegistry,
     },
-    characters::{components::convictions::Convictions, inventories::abilities::AbilityInventory},
+    characters::{
+        components::{convictions::Convictions, stats::ActionPoint},
+        inventories::abilities::AbilityInventory,
+        player_3d::Player3DNode,
+    },
     combat::attack::AttackDefinition,
     events::{damage::DamageEvent, heal::HealEvent, stat_modifier::StatModifierEvent},
     ui::hud::ReloadAbilityListEvent,
@@ -35,6 +39,7 @@ fn on_ability_event(
     trigger: On<AbilityEvent>,
     ability_registry: Res<AbilityRegistry>,
     query: Query<&Convictions>,
+    mut query_player: Query<&mut ActionPoint, With<Player3DNode>>,
     mut commands: Commands,
 ) {
     // let Some(ability) = ability_registry.get(trigger.ability) else {
@@ -49,14 +54,29 @@ fn on_ability_event(
         return;
     };
 
-    let effect = match &trigger.ability {
+    let (effect, action_points_cost) = match &trigger.ability {
         AbilitySource::Player(ability_id) => {
             let Some(ability) = ability_registry.get(*ability_id) else {
                 return;
             };
-            &ability.effect
+            (&ability.effect, Some(ability.action_points))
         }
-        AbilitySource::Enemy(attack) => &attack.effect,
+        AbilitySource::Enemy(attack) => (&attack.effect, None),
+    };
+
+    let should_advance_turn = if let Some(cost) = action_points_cost {
+        let Ok(mut action_points) = query_player.get_mut(trigger.source) else {
+            return;
+        };
+
+        if action_points.0 < cost {
+            return;
+        }
+        action_points.0 -= cost;
+        godot_print!("Player actions points decrease to: {}", action_points.0);
+        action_points.0 == 0
+    } else {
+        false
     };
 
     match &effect {
@@ -95,6 +115,10 @@ fn on_ability_event(
                 modifier: modifier.clone(),
             });
         }
+    }
+
+    if should_advance_turn {
+        commands.trigger(crate::events::combat::NextTurn);
     }
 }
 

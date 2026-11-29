@@ -23,7 +23,7 @@ use godot::classes::{
 use godot::prelude::*;
 use godot_bevy::prelude::*;
 
-use crate::characters::components::stats::{Health, MaxHealth};
+use crate::characters::components::stats::{ActionPoint, Health, MaxActionPoint, MaxHealth};
 use crate::state::GameState;
 
 #[derive(Component, GodotNode, Default)]
@@ -123,6 +123,17 @@ fn get_health_bar(canvas: &Gd<CanvasLayer>) -> Option<Gd<ProgressBar>> {
     Some(health_bar)
 }
 
+fn get_action_points_bar(canvas: &Gd<CanvasLayer>) -> Option<Gd<ProgressBar>> {
+    let node =
+        canvas.get_node_or_null("Control/PlayerStatus/VBoxContainer/HealthRow/ActionPointBar")?;
+
+    let Ok(action_points_bar) = node.try_cast::<ProgressBar>() else {
+        return None;
+    };
+
+    Some(action_points_bar)
+}
+
 pub fn get_you_die_label(canvas: &Gd<CanvasLayer>) -> Option<Gd<Label>> {
     let node = canvas.get_node_or_null("Control/DieLabel")?;
 
@@ -158,6 +169,17 @@ fn get_playear_level(canvas: &Gd<CanvasLayer>) -> Option<Gd<Label>> {
 fn get_player_health(canvas: &Gd<CanvasLayer>) -> Option<Gd<Label>> {
     let node =
         canvas.get_node_or_null("Control/PlayerStatus/VBoxContainer/HealthRow/player_healt")?;
+
+    let Ok(label) = node.try_cast::<Label>() else {
+        return None;
+    };
+
+    Some(label)
+}
+
+fn get_player_action_points_label(canvas: &Gd<CanvasLayer>) -> Option<Gd<Label>> {
+    let node =
+        canvas.get_node_or_null("Control/PlayerStatus/VBoxContainer/HealthRow/ActionPointLabel")?;
 
     let Ok(label) = node.try_cast::<Label>() else {
         return None;
@@ -518,7 +540,10 @@ fn populate_ability_list(
             continue;
         };
 
-        scaling_label.set_text(&format_ability_scaling(&ability.effect));
+        scaling_label.set_text(&format_ability_scaling(
+            &ability.effect,
+            &ability.action_points,
+        ));
 
         let Some(mut cost_label) = row
             .get_node_or_null("MarginContainer/VBoxContainer/AbilityCost")
@@ -1276,11 +1301,24 @@ fn on_open_character_menu_event(
 
 fn set_player_health(
     hud_assets: Res<HudAssets>,
-    query: Query<(&Health, &MaxHealth, &Name, &Experience, &Level), With<Player3DNode>>,
+    query: Query<
+        (
+            &Health,
+            &MaxHealth,
+            &Name,
+            &Experience,
+            &Level,
+            &ActionPoint,
+            &MaxActionPoint,
+        ),
+        With<Player3DNode>,
+    >,
     mut godot: GodotAccess,
     convictions_points: Res<ConvictionPoints>,
 ) {
-    let Ok((health, max_health, name, experience, level)) = query.single() else {
+    let Ok((health, max_health, name, experience, level, action_point, max_action_point)) =
+        query.single()
+    else {
         return;
     };
 
@@ -1318,6 +1356,14 @@ fn set_player_health(
         return;
     };
 
+    let Some(mut ap_bar) = get_action_points_bar(&hud_node) else {
+        return;
+    };
+
+    let Some(mut ap_label) = get_player_action_points_label(&hud_node) else {
+        return;
+    };
+
     avaible_points.set_text(&convictions_points.avaible_points.to_string());
 
     health_bar.set_max(max_health.0.as_f64());
@@ -1335,6 +1381,11 @@ fn set_player_health(
 
     experience_bar.set_max(experience_to_next.into());
     experience_bar.set_value(experience.0.into());
+
+    let ap_text = format!("{}/{}", action_point.0, max_action_point.0);
+    ap_label.set_text(&ap_text);
+    ap_bar.set_max(max_action_point.0.into());
+    ap_bar.set_value(action_point.0.into());
 }
 
 fn set_convictions_stats(

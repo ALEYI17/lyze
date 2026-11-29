@@ -12,7 +12,7 @@ use crate::{
             convictions::Convictions,
             identity::Name,
             progression::{Experience, Level},
-            stats::{Health, MaxHealth},
+            stats::{ActionPoint, Health, MaxActionPoint, MaxHealth},
         },
         inventories::{
             abilities::AbilityInventory, convictions::ConvictionPoints, items::ItemInventory,
@@ -58,6 +58,8 @@ fn load_save_data(
             &mut Experience,
             &mut Convictions,
             &mut Name,
+            &mut MaxActionPoint,
+            &mut ActionPoint,
         ),
         With<Player3DNode>,
     >,
@@ -84,6 +86,8 @@ fn load_save_data(
         mut current_experience,
         mut convictions,
         mut name,
+        mut max_action_point,
+        mut action_point,
     )) = query_player_state.single_mut()
     else {
         return;
@@ -121,6 +125,8 @@ fn load_save_data(
     level.0 = save_data.player_state.level;
     current_experience.0 = save_data.player_state.current_experience;
     name.0 = save_data.player_state.name;
+    max_action_point.0 = save_data.player_state.max_ap;
+    action_point.0 = save_data.player_state.max_ap;
     conviction_inventory.avaible_points = save_data.player_convictions.avaible_points;
     *convictions = save_data.player_convictions.convictions;
 
