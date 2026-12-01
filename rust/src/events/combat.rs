@@ -1,3 +1,5 @@
+use std::collections::HashMap;
+
 use bevy::prelude::*;
 use godot::{classes::Input, prelude::*};
 use godot_bevy::interop::{GodotAccess, GodotNodeHandle};
@@ -8,7 +10,11 @@ use crate::{
         enemies::enemy_encounter::{EnemyEncounterNode, get_player_starting_position},
         player_3d::Player3DNode,
     },
-    events::{experience::GainExperienceEvent, respawn::RespawnEvent},
+    events::{
+        experience::GainExperienceEvent,
+        respawn::RespawnEvent,
+        stat_modifier::{ActiveStatsModifiers, TickStatModifiers},
+    },
     godot_utils::nodes::{get_custom_area_3d, get_custom_character_body_3d},
     state::GameState,
 };
@@ -69,7 +75,7 @@ pub struct CombatResource {
 
 #[derive(Resource, Default)]
 pub struct CombatConvictionsBackup {
-    pub player: Option<Convictions>,
+    pub snapshots: HashMap<Entity, Convictions>,
 }
 
 impl CombatResource {
@@ -99,8 +105,6 @@ fn on_enter_combat(
         return;
     }
 
-    combat_resource.activate = true;
-
     let enemy = &trigger.event().enemy;
 
     let player = trigger.event().player;
@@ -121,7 +125,24 @@ fn on_enter_combat(
 
     combat_resource.given_experience = trigger.given_experience;
 
-    combat_convictions.player = convictions.get(player).ok().cloned();
+    let Ok(player_conviction) = convictions.get(player) else {
+        return;
+    };
+
+    combat_convictions
+        .snapshots
+        .insert(player, player_conviction.clone());
+
+    for e in enemy {
+        let Ok(e_conviction) = convictions.get(*e) else {
+            continue;
+        };
+        combat_convictions
+            .snapshots
+            .insert(*e, e_conviction.clone());
+    }
+
+    combat_resource.activate = true;
 
     commands.trigger(TurnStarted { entity: player });
     app_state.set(GameState::InCombat);
@@ -170,6 +191,9 @@ fn on_next_turn(
 
     let turn_count = combat_resource.turn_order.len();
 
+    let Some(prev_entity) = combat_resource.current_entity() else {
+        return;
+    };
     for _ in 0..turn_count {
         combat_resource.next_turn();
 
@@ -181,11 +205,12 @@ fn on_next_turn(
 
         if is_alive {
             commands.trigger(NextTurnTransition { entity });
+            commands.trigger(TickStatModifiers {
+                entity: prev_entity,
+            });
             return;
         }
     }
-
-    //commands.trigger(TurnStarted { entity });
 }
 
 fn on_next_turn_transition(
@@ -250,6 +275,7 @@ fn on_died_in_combat(
     }
 }
 
+#[allow(clippy::too_many_arguments)]
 fn on_end_combat(
     trigger: On<EndCombat>,
     mut app_state: ResMut<NextState<GameState>>,
@@ -257,6 +283,7 @@ fn on_end_combat(
     mut combat_resource: ResMut<CombatResource>,
     mut target: ResMut<CombatTarget>,
     mut combat_convictions: ResMut<CombatConvictionsBackup>,
+    mut stat_modifiers: ResMut<ActiveStatsModifiers>,
     mut convictions: Query<&mut Convictions>,
 ) {
     if trigger.event().win {
@@ -283,11 +310,13 @@ fn on_end_combat(
         });
     }
 
-    if let Some(original) = combat_convictions.player.take()
-        && let Some(player) = combat_resource.player
-        && let Ok(mut current) = convictions.get_mut(player)
-    {
-        *current = original;
+    for (entity, original) in &combat_convictions.snapshots {
+        if trigger.event().win && Some(*entity) != combat_resource.player {
+            continue;
+        }
+        if let Ok(mut current) = convictions.get_mut(*entity) {
+            *current = original.clone();
+        }
     }
 
     commands.trigger(TurnStarted { entity: player });
@@ -300,6 +329,9 @@ fn on_end_combat(
 
     target.target = None;
     target.index = 0;
+
+    combat_convictions.snapshots.clear();
+    stat_modifiers.modifiers.clear();
 
     app_state.set(GameState::Ingame3D);
 }

@@ -29,6 +29,7 @@ pub enum AbilityEffect {
         conviction: ConvictionType,
         stat: ConvictionStats,
         modifier: ModifierType,
+        turns: u32,
     },
 }
 
@@ -110,6 +111,7 @@ pub fn format_ability_scaling(effect: &AbilityEffect, ability_points: &u32) -> S
             conviction,
             stat,
             modifier,
+            ..
         } => {
             let effect_type = match modifier {
                 ModifierType::Buff => "Buff",

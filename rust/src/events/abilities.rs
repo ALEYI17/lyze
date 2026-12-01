@@ -54,14 +54,18 @@ fn on_ability_event(
         return;
     };
 
-    let (effect, action_points_cost) = match &trigger.ability {
+    let (effect, action_points_cost, ability_id) = match &trigger.ability {
         AbilitySource::Player(ability_id) => {
             let Some(ability) = ability_registry.get(*ability_id) else {
                 return;
             };
-            (&ability.effect, Some(ability.action_points))
+            (
+                &ability.effect,
+                Some(ability.action_points),
+                Some(ability_id),
+            )
         }
-        AbilitySource::Enemy(attack) => (&attack.effect, None),
+        AbilitySource::Enemy(attack) => (&attack.effect, None, None),
     };
 
     let should_advance_turn = if let Some(cost) = action_points_cost {
@@ -107,12 +111,18 @@ fn on_ability_event(
             conviction,
             stat,
             modifier,
+            turns,
         } => {
+            let Some(id) = ability_id else {
+                return;
+            };
             commands.trigger(StatModifierEvent {
                 target: trigger.target,
                 conviction: *conviction,
                 stat: *stat,
                 modifier: modifier.clone(),
+                turns: *turns,
+                ability_id: *id,
             });
         }
     }

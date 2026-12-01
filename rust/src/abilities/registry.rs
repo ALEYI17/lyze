@@ -126,6 +126,7 @@ impl Default for AbilityRegistry {
                         defense: 5.0,
                     },
                     modifier: ModifierType::Debuff,
+                    turns: 2,
                 },
             },
             AbilityDefinition {
@@ -141,6 +142,7 @@ impl Default for AbilityRegistry {
                         defense: 5.0,
                     },
                     modifier: ModifierType::Buff,
+                    turns: 2,
                 },
             },
         ];
