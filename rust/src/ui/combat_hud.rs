@@ -611,11 +611,12 @@ fn toogle_combat_hud_visibility(
         .as_ref()
         .is_some_and(|timer| !timer.is_finished());
 
-    if transition_active {
-        control.set_visible(false);
-        return;
+    let show_player_hud = !transition_active && player == current_entity;
+    control.set_visible(show_player_hud);
+
+    if let Some(mut effects_info) = get_effects_info(&hud) {
+        effects_info.set_visible(show_player_hud);
     }
-    control.set_visible(player == current_entity);
 }
 
 fn update_target_information(
@@ -624,6 +625,7 @@ fn update_target_information(
     query_components: Query<(&Convictions, &Health, &MaxHealth, &Damage, &Name)>,
     combat_target: Res<CombatTarget>,
     combat_resource: Res<CombatResource>,
+    turn_transition: Res<TurnTransition>,
 ) {
     let Some(current_entity) = combat_resource.current_entity() else {
         return;
@@ -644,7 +646,12 @@ fn update_target_information(
         return;
     };
 
-    if player != current_entity {
+    let transition_active = turn_transition
+        .timer
+        .as_ref()
+        .is_some_and(|timer| !timer.is_finished());
+
+    if transition_active || player != current_entity {
         target_info.set_visible(false);
         return;
     }
@@ -735,9 +742,6 @@ fn update_active_effects(
         return;
     };
 
-    let Some(mut effects_panel) = get_effects_info(&canvas) else {
-        return;
-    };
     let Some(mut effect_grid) = get_effects_grid(&canvas) else {
         return;
     };
@@ -748,10 +752,8 @@ fn update_active_effects(
     }
 
     if player != current_entity {
-        effects_panel.set_visible(false);
         return;
     }
-    effects_panel.set_visible(true);
 
     let Some(target_entity) = combat_target.target else {
         return;
@@ -846,6 +848,7 @@ fn check_avaible_actions_points(
 fn toogle_turn_label(
     mut godot: GodotAccess,
     query: Query<&GodotNodeHandle, With<CombatHudNode>>,
+    query_name: Query<&Name>,
     combat_resource: Res<CombatResource>,
     turn_transition: Res<TurnTransition>,
 ) {
@@ -866,10 +869,14 @@ fn toogle_turn_label(
         return;
     };
 
+    let Ok(name) = query_name.get(entity) else {
+        return;
+    };
+
     let text = if is_player_turn(combat_resource) {
-        format!("PLAYER TURN: {}", entity)
+        format!("PLAYER TURN: {}", name.0)
     } else {
-        format!("ENEMY TURN: {}", entity)
+        format!("ENEMY TURN: {}", name.0)
     };
 
     label.set_text(&text);
