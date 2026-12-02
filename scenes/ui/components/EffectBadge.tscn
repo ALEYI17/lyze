@@ -1,0 +1,28 @@
+[gd_scene format=3]
+
+[sub_resource type="StyleBoxFlat" id="EffectBuffBadgeStyle"]
+content_margin_left = 8.0
+content_margin_top = 5.0
+content_margin_right = 8.0
+content_margin_bottom = 5.0
+bg_color = Color(0.09, 0.2, 0.12, 1)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.34, 0.62, 0.38, 1)
+corner_radius_top_left = 6
+corner_radius_top_right = 6
+corner_radius_bottom_right = 6
+corner_radius_bottom_left = 6
+
+[node name="EffectBadge" type="PanelContainer"]
+mouse_filter = 2
+theme_override_styles/panel = SubResource("EffectBuffBadgeStyle")
+
+[node name="NameLabel" type="Label" parent="."]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.73, 0.94, 0.7, 1)
+theme_override_font_sizes/font_size = 13
+text = "FORTIFY · 2 turns"
+horizontal_alignment = 1

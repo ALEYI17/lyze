@@ -73,10 +73,10 @@ corner_radius_bottom_right = 4
 corner_radius_bottom_left = 4
 
 [sub_resource type="StyleBoxFlat" id="TargetPanelStyle"]
-content_margin_left = 18.0
-content_margin_top = 14.0
-content_margin_right = 18.0
-content_margin_bottom = 14.0
+content_margin_left = 12.0
+content_margin_top = 8.0
+content_margin_right = 12.0
+content_margin_bottom = 8.0
 bg_color = Color(0.075, 0.055, 0.065, 0.97)
 border_width_left = 1
 border_width_top = 1
@@ -95,6 +95,56 @@ bg_color = Color(0.19, 0.13, 0.15, 1)
 
 [sub_resource type="StyleBoxFlat" id="TargetHealthFill"]
 bg_color = Color(0.85, 0.22, 0.2, 1)
+
+[sub_resource type="StyleBoxFlat" id="EffectsPanelStyle"]
+content_margin_left = 12.0
+content_margin_top = 10.0
+content_margin_right = 12.0
+content_margin_bottom = 10.0
+bg_color = Color(0.075, 0.055, 0.065, 0.97)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 2
+border_color = Color(0.78, 0.55, 0.24, 1)
+corner_radius_top_left = 10
+corner_radius_top_right = 10
+corner_radius_bottom_right = 10
+corner_radius_bottom_left = 10
+shadow_color = Color(0, 0, 0, 0.35)
+shadow_size = 8
+
+[sub_resource type="StyleBoxFlat" id="EffectBuffBadgeStyle"]
+content_margin_left = 8.0
+content_margin_top = 5.0
+content_margin_right = 8.0
+content_margin_bottom = 5.0
+bg_color = Color(0.09, 0.2, 0.12, 1)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.34, 0.62, 0.38, 1)
+corner_radius_top_left = 6
+corner_radius_top_right = 6
+corner_radius_bottom_right = 6
+corner_radius_bottom_left = 6
+
+[sub_resource type="StyleBoxFlat" id="EffectDebuffBadgeStyle"]
+content_margin_left = 8.0
+content_margin_top = 5.0
+content_margin_right = 8.0
+content_margin_bottom = 5.0
+bg_color = Color(0.26, 0.09, 0.09, 1)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.73, 0.29, 0.26, 1)
+corner_radius_top_left = 6
+corner_radius_top_right = 6
+corner_radius_bottom_right = 6
+corner_radius_bottom_left = 6
 
 [node name="CombatHud" type="CombatHud" unique_id=288455881]
 
@@ -309,12 +359,11 @@ value = 1.0
 show_percentage = false
 
 [node name="TargetInfo" type="PanelContainer" parent="." unique_id=1892252212]
-visible = false
 anchors_preset = 1
 anchor_left = 1.0
 anchor_right = 1.0
-offset_left = -274.0
-offset_top = 90.0
+offset_left = -324.0
+offset_top = 24.0
 offset_right = -24.0
 offset_bottom = 350.0
 grow_horizontal = 0
@@ -323,7 +372,7 @@ theme_override_styles/panel = SubResource("TargetPanelStyle")
 
 [node name="Content" type="VBoxContainer" parent="TargetInfo" unique_id=490702265]
 layout_mode = 2
-theme_override_constants/separation = 8
+theme_override_constants/separation = 4
 
 [node name="TargetName" type="Label" parent="TargetInfo/Content" unique_id=987432360]
 layout_mode = 2
@@ -359,8 +408,8 @@ text = "CONVICTIONS"
 
 [node name="ConvictionGrid" type="GridContainer" parent="TargetInfo/Content" unique_id=864508148]
 layout_mode = 2
-theme_override_constants/h_separation = 16
-theme_override_constants/v_separation = 6
+theme_override_constants/h_separation = 12
+theme_override_constants/v_separation = 3
 columns = 3
 
 [node name="HeaderName" type="Label" parent="TargetInfo/Content/ConvictionGrid" unique_id=652383426]
@@ -436,3 +485,71 @@ text = "1.0"
 [node name="AtaraxiaDefense" type="Label" parent="TargetInfo/Content/ConvictionGrid" unique_id=1176967084]
 layout_mode = 2
 text = "1.0"
+
+[node name="EffectsInfo" type="PanelContainer" parent="." unique_id=1144137443]
+anchors_preset = 1
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -324.0
+offset_top = 360.0
+offset_right = -24.0
+offset_bottom = 510.0
+grow_horizontal = 0
+mouse_filter = 2
+theme_override_styles/panel = SubResource("EffectsPanelStyle")
+
+[node name="EffectsContent" type="VBoxContainer" parent="EffectsInfo" unique_id=1029050392]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="EffectsTitle" type="Label" parent="EffectsInfo/EffectsContent" unique_id=22154090]
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.91, 0.74, 1)
+theme_override_font_sizes/font_size = 16
+text = "ACTIVE EFFECTS"
+
+[node name="EffectsGrid" type="GridContainer" parent="EffectsInfo/EffectsContent" unique_id=972021739]
+layout_mode = 2
+theme_override_constants/h_separation = 8
+theme_override_constants/v_separation = 8
+columns = 2
+
+[node name="FortifyBadge" type="PanelContainer" parent="EffectsInfo/EffectsContent/EffectsGrid" unique_id=606350]
+layout_mode = 2
+theme_override_styles/panel = SubResource("EffectBuffBadgeStyle")
+
+[node name="Label" type="Label" parent="EffectsInfo/EffectsContent/EffectsGrid/FortifyBadge" unique_id=35062484]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.73, 0.94, 0.7, 1)
+theme_override_font_sizes/font_size = 13
+text = "FORTIFY · 2 turns"
+
+[node name="WeakenBadge" type="PanelContainer" parent="EffectsInfo/EffectsContent/EffectsGrid" unique_id=475481574]
+layout_mode = 2
+theme_override_styles/panel = SubResource("EffectDebuffBadgeStyle")
+
+[node name="Label" type="Label" parent="EffectsInfo/EffectsContent/EffectsGrid/WeakenBadge" unique_id=647911953]
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.68, 0.63, 1)
+theme_override_font_sizes/font_size = 13
+text = "WEAKEN · 1 turn"
+
+[node name="WardBadge" type="PanelContainer" parent="EffectsInfo/EffectsContent/EffectsGrid" unique_id=2024961739]
+layout_mode = 2
+theme_override_styles/panel = SubResource("EffectBuffBadgeStyle")
+
+[node name="Label" type="Label" parent="EffectsInfo/EffectsContent/EffectsGrid/WardBadge" unique_id=1322555625]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.73, 0.94, 0.7, 1)
+theme_override_font_sizes/font_size = 13
+text = "WARD · 3 turns"
+
+[node name="ExposedBadge" type="PanelContainer" parent="EffectsInfo/EffectsContent/EffectsGrid" unique_id=360683270]
+layout_mode = 2
+theme_override_styles/panel = SubResource("EffectDebuffBadgeStyle")
+
+[node name="Label" type="Label" parent="EffectsInfo/EffectsContent/EffectsGrid/ExposedBadge" unique_id=602446064]
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.68, 0.63, 1)
+theme_override_font_sizes/font_size = 13
+text = "EXPOSED · 2 turns"

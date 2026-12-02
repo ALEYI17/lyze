@@ -1,11 +1,14 @@
 use bevy::prelude::*;
-use godot::classes::{Button, CanvasLayer, Control, Label, PanelContainer, ProgressBar};
+use godot::classes::{
+    Button, CanvasLayer, Control, GridContainer, Label, PackedScene, PanelContainer, ProgressBar,
+    ResourceLoader, StyleBoxFlat,
+};
 use godot::prelude::*;
 use godot_bevy::prelude::*;
 use std::collections::HashMap;
 use std::collections::hash_map::Entry;
 
-use crate::abilities::definition::{AbilityId, format_ability_scaling};
+use crate::abilities::definition::{AbilityId, ModifierType, format_ability_scaling};
 use crate::abilities::registry::AbilityRegistry;
 use crate::characters::components::convictions::Convictions;
 use crate::characters::components::identity::Name;
@@ -16,6 +19,7 @@ use crate::combat::attack::FinishAttackEvent;
 use crate::combat::reaction::{ReactionWindow, StartReactionEvent};
 use crate::events::abilities::{AbilityEvent, AbilitySource};
 use crate::events::combat::{CombatTarget, NextTurn, TurnTransition, is_player_turn};
+use crate::events::stat_modifier::ActiveStatsModifiers;
 use crate::godot_utils::nodes::get_custom_canvas_layer;
 use crate::{events::combat::CombatResource, state::GameState};
 
@@ -157,6 +161,26 @@ fn get_target_info(canvas: &Gd<CanvasLayer>) -> Option<Gd<PanelContainer>> {
     };
 
     Some(target_info)
+}
+
+fn get_effects_grid(canvas: &Gd<CanvasLayer>) -> Option<Gd<GridContainer>> {
+    let effects_grid_handle = canvas.get_node_or_null("EffectsInfo/EffectsContent/EffectsGrid")?;
+
+    let Ok(effects_grid) = effects_grid_handle.try_cast::<GridContainer>() else {
+        return None;
+    };
+
+    Some(effects_grid)
+}
+
+fn get_effects_info(canvas: &Gd<CanvasLayer>) -> Option<Gd<PanelContainer>> {
+    let effects_info_handle = canvas.get_node_or_null("EffectsInfo")?;
+
+    let Ok(effects_info) = effects_info_handle.try_cast::<PanelContainer>() else {
+        return None;
+    };
+
+    Some(effects_info)
 }
 
 fn get_conviction_labels(canvas: &Gd<CanvasLayer>) -> Option<[(Gd<Label>, Gd<Label>); 5]> {
@@ -683,6 +707,114 @@ fn update_target_information(
     name_label.set_text(&name.0);
 }
 
+fn update_active_effects(
+    mut godot: GodotAccess,
+    active_effects: Res<ActiveStatsModifiers>,
+    query: Query<&GodotNodeHandle, With<CombatHudNode>>,
+    combat_target: Res<CombatTarget>,
+    combat_resource: Res<CombatResource>,
+    ability_registry: Res<AbilityRegistry>,
+) {
+    if !active_effects.is_changed() && !combat_target.is_changed() && !combat_resource.is_changed()
+    {
+        return;
+    }
+
+    let Some(current_entity) = combat_resource.current_entity() else {
+        return;
+    };
+    let Some(player) = combat_resource.player else {
+        return;
+    };
+
+    let Ok(handle) = query.single() else {
+        return;
+    };
+
+    let Some(canvas) = get_custom_canvas_layer(handle, &mut godot) else {
+        return;
+    };
+
+    let Some(mut effects_panel) = get_effects_info(&canvas) else {
+        return;
+    };
+    let Some(mut effect_grid) = get_effects_grid(&canvas) else {
+        return;
+    };
+
+    for mut child in effect_grid.get_children().iter_shared() {
+        effect_grid.remove_child(&child);
+        child.queue_free();
+    }
+
+    if player != current_entity {
+        effects_panel.set_visible(false);
+        return;
+    }
+    effects_panel.set_visible(true);
+
+    let Some(target_entity) = combat_target.target else {
+        return;
+    };
+
+    let Some(scene) = ResourceLoader::singleton()
+        .load("res://scenes/ui/components/EffectBadge.tscn")
+        .and_then(|resource| resource.try_cast::<PackedScene>().ok())
+    else {
+        godot_print!("ERROR: EffectBadge.tscn not found");
+        return;
+    };
+
+    for ((effect_target, ability_id), active) in &active_effects.modifiers {
+        if *effect_target != target_entity {
+            continue;
+        }
+
+        let Some(mut badge) = scene
+            .instantiate()
+            .and_then(|node| node.try_cast::<PanelContainer>().ok())
+        else {
+            continue;
+        };
+
+        let Some(mut name_label) = badge
+            .get_node_or_null("NameLabel")
+            .and_then(|node| node.try_cast::<Label>().ok())
+        else {
+            continue;
+        };
+
+        let ability_name = ability_registry.get(*ability_id).map_or_else(
+            || format!("{ability_id:?}"),
+            |ability| ability.name.to_owned(),
+        );
+        let turn_label = if active.remaining_turns == 1 {
+            "turn"
+        } else {
+            "turns"
+        };
+        name_label.set_text(&format!(
+            "{ability_name} · {} {turn_label}",
+            active.remaining_turns
+        ));
+
+        if matches!(&active.modifier, ModifierType::Debuff) {
+            name_label.add_theme_color_override("font_color", Color::from_rgb(1.0, 0.68, 0.63));
+
+            let mut debuff_style = StyleBoxFlat::new_gd();
+            debuff_style.set_bg_color(Color::from_rgb(0.26, 0.09, 0.09));
+            debuff_style.set_border_color(Color::from_rgb(0.73, 0.29, 0.26));
+            debuff_style.set_border_width_all(1);
+            debuff_style.set_corner_radius_all(6);
+            debuff_style.set_content_margin_all(8.0);
+            let debuff_style: Gd<godot::classes::StyleBox> = debuff_style.upcast();
+            badge.add_theme_stylebox_override("panel", &debuff_style);
+        }
+
+        effect_grid.add_child(&badge);
+    }
+}
+
 fn check_avaible_actions_points(
     query: Query<&ActionPoint, With<Player3DNode>>,
     combat_resource: Res<CombatResource>,
@@ -872,6 +1004,7 @@ impl Plugin for CombatHudPlugin {
                     toogle_turn_label,
                     update_reaction_timer,
                     update_target_information,
+                    update_active_effects,
                     check_avaible_actions_points,
                 )
                     .run_if(in_state(GameState::InCombat)),
