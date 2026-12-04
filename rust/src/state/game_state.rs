@@ -4,7 +4,6 @@ use bevy::prelude::*;
 pub enum GameState {
     #[default]
     MainMenu,
-    InGame,
     Ingame3D,
     InCombat,
     PauseMenu,
