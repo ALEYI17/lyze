@@ -49,13 +49,13 @@
   },
   "player_ability": {
     "learned_abilities": [
-      "Slash",
-      "Kick",
-      "Heal",
-      "Weaken",
       "Fortify",
+      "Strike",
+      "Kick",
+      "Slash",
       "Vigor",
-      "Strike"
+      "Weaken",
+      "Heal"
     ],
     "equiped_abilities": [
       "Slash",
@@ -67,9 +67,9 @@
     "avaible_points": 3
   },
   "player_position": {
-    "x": 11.233182907104492,
+    "x": 11.241281509399414,
     "y": 0.6499753594398499,
-    "z": 7.34144401550293,
+    "z": 5.591714382171631,
     "scene_path": "res://scenes/levels/level_1.tscn"
   },
   "open_chest": [
